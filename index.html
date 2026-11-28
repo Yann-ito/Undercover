@@ -45,8 +45,10 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .hd h1{font-family:var(--display);font-weight:400;font-size:1.75rem;line-height:1;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hd .slot{width:52px;height:52px;display:grid;place-items:center}
 .sc{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
-  display:flex;flex-direction:column;gap:12px;padding-block:4px calc(var(--ft,100px) + 12px);margin-inline:-4px;padding-inline:4px}
+  display:flex;flex-direction:column;gap:12px;padding-block:4px 0;margin-inline:-4px;padding-inline:4px}
 .sc.center{justify-content:center}
+/* Spacer under the content so the last item can scroll fully above the floating buttons (Safari ignores bottom padding here) */
+.sc::after{content:"";flex:none;height:calc(var(--ft,100px) + 28px)}
 .sc>*{flex:none}
 /* Bottom buttons float over the content (no mask): the list scrolls behind them and its end stops just above */
 .ft{position:absolute;z-index:5;bottom:0;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));
@@ -239,7 +241,8 @@ function view({left='',title='',right='',body='',foot='',center=false,mode=''}){
   app.innerHTML=`<header class="hd"><div class="slot">${left}</div><h1>${title}</h1><div class="slot">${right}</div></header>
     <div class="sc${center?' center':''}" id="sc">${body}</div>
     ${foot?`<footer class="ft">${foot}</footer>`:''}`;
-  const f=$('.ft');app.style.setProperty('--ft',(f?f.offsetHeight:0)+'px');
+  const f=$('.ft'),fit=()=>app.style.setProperty('--ft',(f&&f.isConnected?f.offsetHeight:0)+'px');fit();
+  try{document.fonts&&document.fonts.ready.then(fit)}catch(e){}
   const h=$('#home');if(h)h.onclick=()=>phase==='game'?modal('Quitter la partie en cours ?','Quitter',setup):setup();
 }
 const HOME=`<button type="button" class="iconbtn" id="home" aria-label="Accueil">${I.home}</button>`;
