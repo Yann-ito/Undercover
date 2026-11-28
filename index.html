@@ -138,7 +138,10 @@ textarea{min-height:120px;resize:vertical;line-height:1.5}
 /* Victory */
 .victory{border-radius:26px;padding:34px 18px 28px;text-align:center;color:#fff;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 10px 0 rgba(0,0,0,.28)}
 .victory.c{background:var(--civ)} .victory.u{background:var(--und)} .victory.w{background:var(--white);color:var(--ink)}
-.victory.uw{background:linear-gradient(135deg,var(--und) 0 50%,var(--white) 50% 100%)}
+.victory.uw{background:linear-gradient(135deg,var(--und) 0 50%,var(--white) 50% 100%);color:#fff}
+/* Black text, no outline: reads on both the red and the cream half */
+.victory.uw .kicker,.victory.uw .title,.victory.uw .sub{color:#000;text-shadow:none}
+.victory.uw .emblem:last-child circle:first-child{fill:rgba(255,255,255,.9)}
 .victory .kicker{font-weight:900;opacity:.9}
 .victory .title{font-family:var(--display);font-size:clamp(2.4rem,12vw,3.6rem);line-height:1}
 .victory .sub{font-weight:800}
@@ -176,6 +179,16 @@ textarea{min-height:120px;resize:vertical;line-height:1.5}
 @media (prefers-reduced-motion:reduce){.ring-fg{transition:none}}
 /* Short screens (iPhone SE, landscape): tighten so the bottom buttons never push content off */
 @media (max-height:640px){.hd{height:58px}.big{min-height:56px;font-size:1.1rem}.card{padding:36px 16px}.handoff .icon{width:84px;height:84px}}
+
+/* Installed app (home screen): the page itself carries the background so it reaches every edge,
+   header sits clear of the iOS status-bar blur, bottom buttons rest just above the home bar */
+html{background-color:var(--bg);background-image:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.08),transparent 65%);min-height:100%}
+html[data-screen="handoff"]{background-color:var(--accent);background-image:repeating-linear-gradient(135deg,rgba(17,38,29,.06) 0 22px,transparent 22px 44px)}
+html body,html[data-screen="handoff"] body{background:transparent}
+#app{top:calc(env(safe-area-inset-top,0px) + 8px)}
+.ft{padding-bottom:14px}
+.iconbtn{box-shadow:none}
+.iconbtn:active{transform:scale(.92);box-shadow:none}
 </style>
 
 </head>
