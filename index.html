@@ -45,12 +45,13 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .hd h1{font-family:var(--display);font-weight:400;font-size:1.75rem;line-height:1;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hd .slot{width:52px;height:52px;display:grid;place-items:center}
 .sc{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
-  display:flex;flex-direction:column;gap:12px;padding-block:4px 16px;margin-inline:-4px;padding-inline:4px}
+  display:flex;flex-direction:column;gap:12px;padding-block:4px calc(var(--ft,100px) + 12px);margin-inline:-4px;padding-inline:4px}
 .sc.center{justify-content:center}
 .sc>*{flex:none}
-.ft{flex:none;display:flex;flex-direction:column;gap:10px;padding-top:12px;padding-bottom:56px;position:relative}
-.ft::before{content:"";position:absolute;left:-14px;right:-14px;top:-20px;height:20px;background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none}
-html[data-screen="handoff"] .ft::before{display:none}
+/* Bottom buttons float over the content (no mask): the list scrolls behind them and its end stops just above */
+.ft{position:absolute;z-index:5;bottom:0;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:10px;padding-bottom:20px;pointer-events:none}
+.ft>*{pointer-events:auto}
 .ft .row{display:flex;gap:10px}.ft .row>*{flex:1}
 
 /* Buttons */
@@ -181,18 +182,17 @@ textarea{min-height:120px;resize:vertical;line-height:1.5}
 @media (max-height:640px){.hd{height:58px}.big{min-height:56px;font-size:1.1rem}.card{padding:36px 16px}.handoff .icon{width:84px;height:84px}}
 
 /* Installed app (home screen).
-   iOS gives a home-screen app with a see-through status bar a page that stops short of the real screen bottom
-   (by the status-bar height). --gap measures that missing strip so the background and the bottom buttons
-   are placed against the real screen edge. */
+   iOS can hand a home-screen app with a see-through status bar a page shorter than the real screen.
+   --H is the real screen height (measured in JS), so the app and its background are sized from the top
+   edge to the true bottom edge instead of trusting the shortened page. */
 html,body{background:transparent!important}
 html{background-color:var(--bg)!important}
 html[data-screen="handoff"]{background-color:var(--accent)!important}
-body::before{content:"";position:fixed;z-index:-1;left:0;right:0;top:0;bottom:calc(-1 * var(--gap,0px) - 2px);pointer-events:none;
+body::before{content:"";position:fixed;z-index:-1;left:0;right:0;top:0;height:calc(var(--H,100vh) + 4px);pointer-events:none;
   background-color:var(--bg);background-image:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.08),transparent 65%)}
 html[data-screen="handoff"] body::before{background-color:var(--accent);background-image:repeating-linear-gradient(135deg,rgba(17,38,29,.06) 0 22px,transparent 22px 44px)}
-#app{top:calc(env(safe-area-inset-top,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) - var(--gap,0px))}
-.ft{padding-bottom:24px}
-.ft::before{display:none}
+#app{top:0;bottom:auto;height:var(--H,100vh);padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
+.ft{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
 .iconbtn{box-shadow:none}
 .iconbtn:active{transform:scale(.92);box-shadow:none}
 </style>
@@ -237,6 +237,7 @@ function view({left='',title='',right='',body='',foot='',center=false,mode=''}){
   app.innerHTML=`<header class="hd"><div class="slot">${left}</div><h1>${title}</h1><div class="slot">${right}</div></header>
     <div class="sc${center?' center':''}" id="sc">${body}</div>
     ${foot?`<footer class="ft">${foot}</footer>`:''}`;
+  const f=$('.ft');app.style.setProperty('--ft',(f?f.offsetHeight:0)+'px');
   const h=$('#home');if(h)h.onclick=()=>phase==='game'?modal('Quitter la partie en cours ?','Quitter',setup):setup();
 }
 const HOME=`<button type="button" class="iconbtn" id="home" aria-label="Accueil">${I.home}</button>`;
@@ -506,13 +507,13 @@ function showHistory(){
   if($('#clr'))$('#clr').onclick=()=>modal('Effacer tout l\'historique ?','Effacer',()=>{saveHist([]);showHistory()});
 }
 
-/* Measure the strip iOS leaves below the page in a home-screen app (0 everywhere else) */
+/* Real screen height: in a home-screen app use the physical screen, elsewhere the window */
 function fitScreen(){
-  let g=0;
+  let H=innerHeight;
   try{const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
-    const portrait=innerHeight>innerWidth, sh=portrait?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width);
-    if(standalone)g=Math.max(0,Math.min(120,sh-innerHeight))}catch(e){}
-  document.documentElement.style.setProperty('--gap',g+'px');
+    if(standalone){const portrait=innerHeight>=innerWidth;H=Math.max(innerHeight,portrait?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width))}}catch(e){}
+  document.documentElement.style.setProperty('--H',H+'px');
+  const f=document.querySelector('.ft');if(f)app.style.setProperty('--ft',f.offsetHeight+'px');
 }
 fitScreen();addEventListener('resize',fitScreen);addEventListener('orientationchange',()=>setTimeout(fitScreen,300));
 setup();
