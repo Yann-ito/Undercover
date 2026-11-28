@@ -78,7 +78,9 @@ p{margin:0}
 .stepper button{width:clamp(42px,13vw,52px);height:clamp(42px,13vw,52px);padding:0;border-radius:14px;background:var(--surface);color:var(--fg);font-size:1.7rem;line-height:1}
 .stepper button:active{transform:scale(.92)}
 .stepper button:disabled{opacity:.28}
-.stepper output{font-family:var(--display);font-size:clamp(1.5rem,7vw,1.9rem);width:3.2ch;text-align:center;font-variant-numeric:tabular-nums}
+/* Same fixed width on every row so all the − and + line up; the time uses a smaller size so "10:00" fits */
+.stepper output{flex:none;font-family:var(--display);font-size:clamp(1.5rem,7vw,1.9rem);width:clamp(60px,18vw,72px);text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+#o-t{font-size:clamp(1.1rem,5.2vw,1.4rem)}
 input[type=text],textarea{font:inherit;font-size:16px;font-weight:800;color:var(--fg);background:var(--felt-dk);border:2px solid var(--line);border-radius:14px;padding:12px;width:100%}
 input::placeholder,textarea::placeholder{color:var(--mut);opacity:.75;font-weight:600}
 textarea{min-height:120px;resize:vertical;line-height:1.5}
