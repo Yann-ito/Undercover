@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Undercover</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Undercover">
+<meta name="theme-color" content="#0f4a37">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap">
+<style>
+/* Layout: a full-screen mobile game. Fixed header (back left, home right), a middle that scrolls on its own, and big thumb buttons docked at the bottom.
+   Green felt ground, paper cards for words, gold for "do this now"; the hand-off screen floods everything gold. */
+:root{
+  --bg:#0f4a37; --felt-dk:#0a3627; --surface:#13583f; --line:#1f6e52;
+  --paper:#fbf8ef; --ink:#11261d; --fg:#f4f1e6; --mut:#a9cdbd;
+  --accent:#f2bf3a; --on:#11261d;
+  --civ:#3d8ef0; --und:#e4473d; --white:#fbf8ef;
+  --display:'Lilita One','Arial Rounded MT Bold','Arial Black',system-ui,sans-serif;
+  --body:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{height:100%}
+html,body{background:var(--bg);color:var(--fg);font:17px/1.45 var(--body);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{height:100%;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  background-image:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.08),transparent 65%)}
+html[data-screen="handoff"],html[data-screen="handoff"] body{background-color:var(--accent);color:var(--ink)}
+html[data-screen="handoff"] body{background-image:repeating-linear-gradient(135deg,rgba(17,38,29,.06) 0 22px,transparent 22px 44px)}
+input,textarea{-webkit-user-select:text;user-select:text}
+
+/* App shell */
+/* The whole app is pinned to the screen: header and bottom buttons never move, only the middle scrolls */
+#app{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px);
+  max-width:560px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;
+  padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+.hd{flex:none;display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:8px;height:68px}
+.hd h1{font-family:var(--display);font-weight:400;font-size:1.75rem;line-height:1;text-align:center;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd .slot{width:52px;height:52px;display:grid;place-items:center}
+.sc{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  display:flex;flex-direction:column;gap:12px;padding-block:4px 16px;margin-inline:-4px;padding-inline:4px}
+.sc.center{justify-content:center}
+.sc>*{flex:none}
+.ft{flex:none;display:flex;flex-direction:column;gap:10px;padding-top:12px;padding-bottom:56px;position:relative}
+.ft::before{content:"";position:absolute;left:-14px;right:-14px;top:-20px;height:20px;background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none}
+html[data-screen="handoff"] .ft::before{display:none}
+.ft .row{display:flex;gap:10px}.ft .row>*{flex:1}
+
+/* Buttons */
+button{font:inherit;font-weight:900;border:0;cursor:pointer;color:var(--on);background:var(--accent);-webkit-user-select:none;user-select:none}
+.big{width:100%;min-height:64px;font-size:clamp(1rem,5vw,1.25rem);white-space:nowrap;border-radius:20px;padding:14px 18px;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.big.ghost{background:var(--felt-dk);color:var(--fg);box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.big.danger{background:var(--und);color:#fff}
+html[data-screen="handoff"] .big{background:var(--ink);color:var(--accent)}
+.iconbtn{width:52px;height:52px;padding:0;border-radius:18px;background:var(--felt-dk);color:var(--fg);display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.iconbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.iconbtn svg{width:26px;height:26px}
+html[data-screen="handoff"] .iconbtn{background:var(--ink);color:var(--accent)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.filebtn:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+
+/* Setup */
+h2{font-family:var(--display);font-weight:400;font-size:1.2rem;color:var(--accent);margin:0}
+p{margin:0}
+.panel{background:var(--surface);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;box-shadow:inset 0 0 0 2px var(--line)}
+.counter{border-radius:16px;padding:6px 6px 6px 12px;background:var(--felt-dk);display:flex;align-items:center;justify-content:space-between;gap:10px;border-left:7px solid var(--mut)}
+.counter .lbl{font-weight:900;font-size:clamp(.82rem,4.2vw,1.05rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.counter.c{border-left-color:var(--civ)} .counter.u{border-left-color:var(--und)} .counter.w{border-left-color:var(--white)} .counter.t{border-left-color:var(--accent)}
+.stepper{flex:none;display:flex;align-items:center;gap:4px}
+.stepper button{width:clamp(42px,13vw,52px);height:clamp(42px,13vw,52px);padding:0;border-radius:14px;background:var(--surface);color:var(--fg);font-size:1.7rem;line-height:1}
+.stepper button:active{transform:scale(.92)}
+.stepper button:disabled{opacity:.28}
+.stepper output{font-family:var(--display);font-size:clamp(1.5rem,7vw,1.9rem);width:3.2ch;text-align:center;font-variant-numeric:tabular-nums}
+input[type=text],textarea{font:inherit;font-size:16px;font-weight:800;color:var(--fg);background:var(--felt-dk);border:2px solid var(--line);border-radius:14px;padding:12px;width:100%}
+input::placeholder,textarea::placeholder{color:var(--mut);opacity:.75;font-weight:600}
+textarea{min-height:120px;resize:vertical;line-height:1.5}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wordbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+.pill{font-weight:800;font-size:.85rem;padding:5px 11px;border-radius:99px;background:var(--felt-dk)}
+.pill.ok{color:var(--accent)} .pill.ko{color:#ff8a80}
+.chips{display:flex;gap:8px}
+.chip{font-weight:800;font-size:.95rem;background:var(--felt-dk);color:var(--fg);border-radius:12px;padding:0 14px;min-height:44px;display:inline-flex;align-items:center;position:relative;overflow:hidden;cursor:pointer}
+.chip input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.err{color:#ff8a80;font-weight:800;text-align:center}
+.err:empty{display:none}
+.logo{width:44px;height:44px}
+
+/* Hand-off */
+.handoff{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink)}
+.handoff .icon{width:120px;height:120px}
+.handoff .lead{font-weight:900;font-size:1.2rem}
+.handoff .who{font-family:var(--display);font-size:clamp(3rem,16vw,4.8rem);line-height:1;overflow-wrap:anywhere}
+.handoff .step{font-weight:800;opacity:.65}
+@media (prefers-reduced-motion:no-preference){.handoff .icon{animation:nudge 1.6s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateX(10px) rotate(6deg)}}}
+
+/* Word card */
+.card{border-radius:26px;padding:56px 20px;text-align:center;background:var(--paper);color:var(--ink);
+  display:flex;flex-direction:column;gap:8px;align-items:center;box-shadow:0 10px 0 rgba(0,0,0,.28);outline:2px dashed rgba(17,38,29,.2);outline-offset:-12px}
+.card .word{font-family:var(--display);font-size:clamp(2.4rem,12vw,3.6rem);line-height:1.05;overflow-wrap:anywhere}
+.card small{font-weight:800;opacity:.65;font-size:1rem}
+.card.u{background:var(--und);color:#fff;outline-color:rgba(255,255,255,.3)}
+.card.c{background:var(--civ);color:#fff;outline-color:rgba(255,255,255,.3)}
+
+/* Round */
+.ringwrap{position:relative;width:min(190px,46vw,26vh);aspect-ratio:1;margin:0 auto}
+.ringwrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ringwrap circle{fill:none;stroke-width:16}
+.ring-bg{stroke:var(--felt-dk)}
+.ring-fg{stroke:var(--accent);stroke-linecap:round;transition:stroke .3s}
+.ring-fg.low{stroke:#ff9d3a} .ring-fg.out{stroke:var(--und)}
+.ringtime{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:clamp(2.2rem,11vw,3rem);font-variant-numeric:tabular-nums}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;padding:4px 0;border-bottom:2px solid var(--line)}
+.pl:last-child{border-bottom:0}
+.pl .n{font-weight:900;font-size:1.05rem;min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;gap:10px}
+.pl .num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--felt-dk);color:var(--fg);display:grid;place-items:center;font-weight:900;font-size:.95rem}
+.pl.dead .n{text-decoration:line-through;color:var(--mut)}
+.pl .kill{min-height:46px;padding:0 16px;font-size:1rem;border-radius:14px;background:var(--und);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.pl .kill:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.tag{font-size:.8rem;font-weight:900;padding:4px 10px;border-radius:99px;color:#fff;white-space:nowrap}
+.tag.c{background:var(--civ)} .tag.u{background:var(--und)} .tag.w{background:var(--white);color:var(--ink)}
+
+/* Pop-up */
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(5,20,14,.75);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.confirm{width:min(400px,100%);display:flex;flex-direction:column;gap:18px;padding:26px 16px 18px;border-radius:26px;background:var(--surface);text-align:center;box-shadow:inset 0 0 0 3px var(--und),0 20px 50px rgba(0,0,0,.5)}
+.confirm p{font-weight:800;font-size:1.15rem}
+.confirm b{display:block;font-family:var(--display);font-weight:400;font-size:2.1rem;line-height:1.1;overflow-wrap:anywhere;margin-top:4px}
+.confirm .row{display:flex;gap:10px}.confirm .row>*{flex:1}
+
+/* Victory */
+.victory{border-radius:26px;padding:34px 18px 28px;text-align:center;color:#fff;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 10px 0 rgba(0,0,0,.28)}
+.victory.c{background:var(--civ)} .victory.u{background:var(--und)} .victory.w{background:var(--white);color:var(--ink)}
+.victory.uw{background:linear-gradient(135deg,var(--und) 0 50%,var(--white) 50% 100%)}
+.victory .kicker{font-weight:900;opacity:.9}
+.victory .title{font-family:var(--display);font-size:clamp(2.4rem,12vw,3.6rem);line-height:1}
+.victory .sub{font-weight:800}
+.victory canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.emblems{display:flex;gap:8px;justify-content:center}
+.emblem{width:80px;height:80px}
+.words{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.words div{border-radius:16px;padding:12px;background:var(--felt-dk);min-width:0}
+.words span{color:var(--mut);font-weight:800;font-size:.9rem}
+.words b{display:block;font-family:var(--display);font-weight:400;font-size:1.35rem;overflow-wrap:anywhere}
+.winner{color:var(--accent)}
+
+/* History */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{border-radius:16px;padding:10px;background:var(--felt-dk);border-top:6px solid var(--mut);text-align:center;font-weight:800;font-size:.85rem;min-width:0}
+.stat b{display:block;font-family:var(--display);font-weight:400;font-size:2rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat.c{border-top-color:var(--civ)} .stat.u{border-top-color:var(--und)} .stat.w{border-top-color:var(--white)}
+.hist{display:flex;flex-direction:column;gap:8px}
+.hist details{background:var(--felt-dk);border-radius:16px}
+.hist summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.hist summary::-webkit-details-marker{display:none}
+.hist .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hist .meta{color:var(--mut);font-size:.85rem;font-weight:800}
+.hist .pair{font-weight:900;overflow-wrap:anywhere}
+.hist .body{padding:0 14px 8px}
+.hist .body .pl{border-bottom-color:var(--surface);min-height:44px}
+.empty{color:var(--mut);text-align:center;font-weight:800;padding:20px 0}
+
+@media (prefers-reduced-motion:no-preference){
+  .card,.victory,.handoff{animation:rise .35s cubic-bezier(.2,.8,.2,1)}
+  .confirm{animation:rise .25s cubic-bezier(.2,.8,.2,1)}.modal{animation:fade .2s}
+  @keyframes rise{from{transform:translateY(14px) scale(.96);opacity:.2}}
+  @keyframes fade{from{opacity:0}}
+}
+@media (prefers-reduced-motion:reduce){.ring-fg{transition:none}}
+/* Short screens (iPhone SE, landscape): tighten so the bottom buttons never push content off */
+@media (max-height:640px){.hd{height:58px}.big{min-height:56px;font-size:1.1rem}.card{padding:36px 16px}.handoff .icon{width:84px;height:84px}}
+</style>
+
+</head>
+<body>
+<main id="app"></main>
+
+<script>
+const DEF="Raclette / Fondue\nCroissant / Pain au chocolat\nKebab / Tacos\nCamembert / Brie\nBaguette / Ficelle\nFrites / Potatoes\nHamburger / Hot-dog\nSushi / Maki\nPizza / Calzone\nBière / Cidre\nChampagne / Crémant\nCafé / Chicorée\nChocolat chaud / Cappuccino\nSoupe / Velouté\nQuiche / Flan\nOmelette / Œufs brouillés\nSaucisson / Chorizo\nJambon / Bacon\nBonbon / Chewing-gum\nBarbe à papa / Guimauve\nPopcorn / Chips\nCornichon / Câpre\nMoutarde / Wasabi\nAvocat / Kiwi\nBanane / Plantain\nPastèque / Melon\nCitron / Pamplemousse\nFraise / Framboise\nCerise / Groseille\nAnanas / Mangue\nNoix de coco / Litchi\nCarotte / Navet\nBrocoli / Chou-fleur\nPoireau / Céleri\nAil / Oignon\nChampignon / Truffe\nTiramisu / Forêt-noire\nMacaron / Meringue\nDonut / Beignet\nÉclair / Religieuse\nBrioche / Pain de mie\nSmoothie / Milkshake\nLimonade / Soda\nVin chaud / Grog\nCassoulet / Choucroute\nCouscous / Tajine\nPaella / Risotto\nRamen / Pho\nBurrito / Fajitas\nLasagnes / Gratin dauphinois\nHachis parmentier / Purée\nYaourt / Fromage blanc\nCroque-monsieur / Panini\nBretzel / Biscotte\nCookie / Brownie\nMadeleine / Financier\nŒuf en chocolat / Lapin en chocolat\nGlaçon / Grêlon\nKetchup / Sauce barbecue\nRaviolis / Gnocchis\nNuggets / Cordon bleu\nSaumon / Thon\nCrevette / Homard\nHuître / Moule\nEscargot / Cuisses de grenouille\nTofu / Seitan\nCéréales / Muesli\nPancake / Gaufre\nSel / Poivre\nSucre / Édulcorant\nMojito / Spritz\nPastis / Absinthe\nEau gazeuse / Eau plate\nThermos / Gourde\nChat / Chien\nLoup / Renard\nLion / Tigre\nPingouin / Manchot\nCrocodile / Alligator\nGrenouille / Crapaud\nAbeille / Guêpe\nMoustique / Mouche\nPapillon / Libellule\nLimace / Ver de terre\nDauphin / Requin\nBaleine / Orque\nPoulpe / Calamar\nMéduse / Étoile de mer\nHamster / Cochon d'Inde\nLapin / Lièvre\nCheval / Âne\nVache / Taureau\nMouton / Chèvre\nCochon / Sanglier\nPoule / Dinde\nCanard / Oie\nHibou / Chouette\nCorbeau / Pie\nPigeon / Mouette\nPerroquet / Toucan\nFlamant rose / Cigogne\nGirafe / Zèbre\nÉléphant / Hippopotame\nRhinocéros / Buffle\nKangourou / Koala\nPanda / Paresseux\nSinge / Gorille\nChameau / Dromadaire\nLama / Alpaga\nÉcureuil / Castor\nHérisson / Porc-épic\nChauve-souris / Vampire\nLicorne / Pégase\nDragon / Dinosaure\nSerpent / Lézard\nTortue / Tatou\nAraignée / Scorpion\nFourmi / Termite\nPuce / Pou\nCoccinelle / Scarabée\nMammouth / Yéti\nPhoque / Morse\nOurs brun / Ours polaire\nPoisson rouge / Piranha\nCrabe / Écrevisse\nTaupe / Rat\nSouris / Gerbille\nFourchette / Cuillère\nCouteau / Ciseaux\nAssiette / Bol\nVerre / Tasse\nCasserole / Poêle\nMicro-ondes / Four\nFrigo / Congélateur\nLave-vaisselle / Lave-linge\nAspirateur / Balai\nSerpillière / Éponge\nOreiller / Coussin\nCouette / Plaid\nLit / Canapé\nHamac / Transat\nChaise / Tabouret\nBureau / Table\nLampe / Bougie\nRideau / Store\nMiroir / Vitre\nDouche / Baignoire\nBrosse à dents / Fil dentaire\nDentifrice / Bain de bouche\nSavon / Gel douche\nShampoing / Après-shampoing\nPeigne / Brosse\nSèche-cheveux / Fer à lisser\nRasoir / Épilateur\nParfum / Déodorant\nServiette / Peignoir\nPapier toilette / Mouchoir\nPoubelle / Composteur\nClé / Badge\nCadenas / Coffre-fort\nParapluie / Imperméable\nLunettes / Lentilles\nMontre / Réveil\nSac à dos / Valise\nPortefeuille / Porte-monnaie\nStylo / Crayon\nGomme / Correcteur blanc\nRègle / Équerre\nAgrafeuse / Trombone\nScotch / Colle\nPost-it / Calepin\nCahier / Classeur\nTableau blanc / Tableau noir\nMarteau / Tournevis\nClou / Vis\nPerceuse / Scie\nÉchelle / Escabeau\nPelle / Râteau\nArrosoir / Tuyau d'arrosage\nTondeuse / Débroussailleuse\nBrouette / Caddie\nBallon de baudruche / Bulle de savon\nCerf-volant / Drone\nPuzzle / Lego\nDoudou / Peluche\nToupie / Yoyo\nTrottinette / Skateboard\nVélo / Tandem\nRollers / Patins à glace\nLuge / Ski\nToboggan / Balançoire\nChâteau de sable / Château gonflable\nBouée / Brassards\nTuba / Masque de plongée\nTente / Camping-car\nSac de couchage / Matelas gonflable\nBarbecue / Plancha\nAllumette / Briquet\nLampe torche / Lampe frontale\nChaussette / Collant\nBasket / Tong\nBottes de pluie / Bottes de neige\nPantoufle / Charentaise\nPyjama / Grenouillère\nJean / Jogging\nShort / Bermuda\nJupe / Robe\nChemise / Polo\nPull / Sweat\nDoudoune / Parka\nÉcharpe / Bonnet\nGants / Moufles\nCasquette / Bob\nChapeau de cowboy / Sombrero\nCravate / Nœud papillon\nCeinture / Bretelles\nMaillot de bain / Combinaison de plongée\nSlip / Caleçon\nSoutien-gorge / Brassière\nCape / Poncho\nKimono / Kilt\nTutu / Jupette\nCollier / Bracelet\nBague / Boucle d'oreille\nCouronne / Diadème\nPerruque / Moustache postiche\nTatouage / Piercing\nPlage / Piscine\nMontagne / Colline\nForêt / Jungle\nDésert / Savane\nLac / Étang\nRivière / Cascade\nÎle / Presqu'île\nVolcan / Geyser\nGrotte / Tunnel\nChâteau / Palais\nÉglise / Cathédrale\nPhare / Moulin\nFerme / Grange\nZoo / Aquarium\nCirque / Fête foraine\nParc d'attractions / Parc aquatique\nCinéma / Théâtre\nMusée / Bibliothèque\nBoulangerie / Pâtisserie\nSupermarché / Épicerie\nPharmacie / Hôpital\nÉcole / Crèche\nPrison / Commissariat\nGare / Aéroport\nPort / Quai\nCamping / Auberge de jeunesse\nHôtel / Motel\nBar / Boîte de nuit\nRestaurant / Fast-food\nSalle de sport / Stade\nMairie / Préfecture\nCimetière / Maison hantée\nIgloo / Cabane\nGrenier / Cave\nGarage / Atelier\nBalcon / Terrasse\nJardin / Potager\nAscenseur / Escalator\nAutoroute / Nationale\nRond-point / Feu rouge\nParis / Londres\nVenise / Amsterdam\nNew York / Las Vegas\nTokyo / Séoul\nÉgypte / Grèce\nPôle Nord / Pôle Sud\nLune / Mars\nSoleil / Étoile\nComète / Météorite\nLaverie / Station de lavage\nVoiture / Camion\nBus / Tramway\nTrain / Métro\nAvion / Hélicoptère\nBateau / Sous-marin\nVoilier / Paquebot\nKayak / Pédalo\nMoto / Scooter\nTaxi / Limousine\nFusée / Soucoupe volante\nMontgolfière / Dirigeable\nAmbulance / Camion de pompiers\nTracteur / Moissonneuse-batteuse\nTéléphérique / Télésiège\nCalèche / Carrosse\nJet-ski / Hors-bord\nParachute / Parapente\nMonocycle / Gyroroue\nPompier / Policier\nMédecin / Infirmier\nDentiste / Orthodontiste\nBoulanger / Pâtissier\nChef cuisinier / Serveur\nPlombier / Électricien\nProfesseur / Directeur d'école\nPilote / Hôtesse de l'air\nAstronaute / Alien\nPirate / Viking\nChevalier / Samouraï\nNinja / Espion\nCowboy / Shérif\nRoi / Empereur\nPrincesse / Reine\nSorcière / Fée\nMagicien / Sorcier\nClown / Mime\nZombie / Momie\nFantôme / Squelette\nPère Noël / Lutin\nCloches de Pâques / Petite souris\nSuper-héros / Super-vilain\nFacteur / Livreur\nCoiffeur / Barbier\nVétérinaire / Dresseur\nJardinier / Fleuriste\nAgriculteur / Berger\nPêcheur / Marin\nDétective / Journaliste\nJuge / Notaire\nYoutubeur / Influenceur\nDJ / Chanteur\nRappeur / Rockeur\nFootballeur / Rugbyman\nArbitre / Entraîneur\nNounou / Baby-sitter\nBelle-mère / Tata\nGrand-père / Arrière-grand-père\nVoisin / Concierge\nRobot / Cyborg\nSirène / Triton\nOgre / Troll\nNain / Elfe\nGendarme / Douanier\nMannequin / Acteur\nPrésident / Ministre\nMoine / Curé\nFootball / Rugby\nTennis / Badminton\nPing-pong / Squash\nBasketball / Handball\nSnowboard / Surf\nNatation / Plongée\nBoxe / Judo\nKaraté / Kung-fu\nYoga / Pilates\nDanse / Zumba\nCourse à pied / Marche nordique\nEscalade / Accrobranche\nGolf / Minigolf\nBowling / Pétanque\nBillard / Baby-foot\nFléchettes / Tir à l'arc\nÉchecs / Dames\nBelote / Poker\nLoto / Bingo\nCache-cache / Chat perché\nKaraoké / Blind test\nPique-nique / Apéro\nSieste / Grasse matinée\nSelfie / Photo de classe\nTricot / Crochet\nJardinage / Bricolage\nPeinture / Coloriage\nSudoku / Mots croisés\nMarathon / Triathlon\nSaut à l'élastique / Saut en parachute\nRodéo / Taureau mécanique\nJonglage / Équilibrisme\nBataille de polochons / Bataille d'eau\nGrimace / Clin d'œil\nChatouilles / Câlin\nRonflement / Hoquet\nBâillement / Éternuement\nRot / Pet\nFou rire / Crise de larmes\nGueule de bois / Indigestion\nInsomnie / Cauchemar\nCoup de soleil / Piqûre de moustique\nBosse / Bleu\nDent de lait / Appareil dentaire\nBarbe / Moustache\nSourcils / Cils\nNoël / Nouvel an\nHalloween / Carnaval\nMariage / Fiançailles\nAnniversaire / Fête surprise\nEnterrement de vie de garçon / Pendaison de crémaillère\nSaint-Valentin / Premier rendez-vous\nBaptême / Communion\nVacances / Week-end\nRentrée des classes / Premier jour de boulot\nSoldes / Black Friday\nFeu d'artifice / Pétard\nBal masqué / Soirée déguisée\nRéveillon / Brunch\nCoupe du monde / Jeux olympiques\nTéléphone / Talkie-walkie\nOrdinateur / Tablette\nClavier / Manette\nTélévision / Vidéoprojecteur\nRadio / Podcast\nInstagram / TikTok\nMessage vocal / SMS\nEmoji / Sticker\nWi-Fi / Bluetooth\nChargeur / Batterie externe\nÉcouteurs / Casque\nPerche à selfie / Trépied\nNetflix / YouTube\nJeu vidéo / Jeu de société\nMot de passe / Code PIN\nSpam / Pub\nLike / Commentaire\nImprimante / Photocopieuse\nAppareil photo / Caméra\nGPS / Carte routière\nAlarme / Sonnette\nTélécommande / Joystick\nGuitare / Ukulélé\nPiano / Orgue\nViolon / Violoncelle\nTambour / Djembé\nTrompette / Saxophone\nFlûte / Harmonica\nAccordéon / Cornemuse\nOpéra / Comédie musicale\nRap / Slam\nDisco / Techno\nChorale / Fanfare\nDessin animé / Manga\nBande dessinée / Roman\nConte de fées / Fable\nWestern / Film de science-fiction\nFilm d'horreur / Thriller\nTéléréalité / Jeu télévisé\nMétéo / Journal télévisé\nStatue / Mannequin de cire\nGraffiti / Fresque\nArc-en-ciel / Aurore boréale\nTornade / Tsunami\nOrage / Tempête\nNeige / Grêle\nBrouillard / Nuage\nLune de miel / Voyage de noces\nTrésor / Jackpot\nLingot d'or / Diamant\nBillet / Pièce\nTirelire / Livret A\nCarte bancaire / Chèque\nLoterie / Ticket à gratter\nBisou / Bise\nPouce levé / Check\nApplaudissements / Standing ovation\nBouchon / Embouteillage\nPanne d'essence / Crevaison\nPas de chance / Malédiction\nSuperstition / Horoscope\nFer à cheval / Trèfle à quatre feuilles\nChat noir / Miroir brisé\nLampe magique / Boule de cristal\nBaguette magique / Balai volant\nPotion / Philtre d'amour\nTapis volant / Téléporteur\nMachine à remonter le temps / Capsule temporelle\nTrou noir / Big Bang\nPyramide / Sphinx\nTour Eiffel / Statue de la Liberté\nMuraille de Chine / Colisée\nTitanic / Arche de Noé\nChaise musicale / Jeu des statues\nBouillotte / Chauffage\nClimatiseur / Ventilateur\nMoustiquaire / Tapette à mouches\nNain de jardin / Épouvantail\nBoule à neige / Boule disco\nChâteau de cartes / Domino\nRubik's cube / Casse-tête\nPiñata / Chasse aux œufs\nCoussin péteur / Poil à gratter\nNez rouge / Faux nez\nSandales / Sabots\nSucette / Réglisse\nFromage qui pue / Chaussette sale\nMauvaise haleine / Odeur de pieds\nCouche / Pot de chambre\nFrisbee / Boomerang\nPistolet à eau / Bombe à eau\nBalle rebondissante / Slime\nTrampoline / Matelas à eau\nSauna / Hammam\nSpa / Jacuzzi\nMassage / Manucure\nPaillettes / Confettis";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
+const parse=t=>t.split(/\r?\n/)
+  .map(l=>l.replace(/^[\s*•\-–]+/,'').split(/\s*[\/;|]\s*/).map(x=>x.trim()).filter(Boolean))
+  .filter(a=>a.length>=2).map(a=>[a[0],a[1]]);
+/* Unbiased random integer in [0,n) from the browser's crypto generator */
+const rnd=n=>{try{const m=Math.floor(4294967296/n)*n,b=new Uint32Array(1);do{crypto.getRandomValues(b)}while(b[0]>=m);return b[0]%n}catch(e){return Math.random()*n|0}};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const ROLE={c:'Civil',u:'Undercover',w:'Mr White'};
+const fmt=s=>(s/60|0)+':'+String(s%60).padStart(2,'0');
+
+let wordText='', used=[], usedKey='';
+let cfg={n:6,u:1,w:1,t:90}, names=[], S=null, tid=null, phase='setup';
+let raf=0;
+function stopTimer(){clearInterval(tid);tid=null;cancelAnimationFrame(raf);raf=0}
+
+/* ---------- Icons ---------- */
+const I={
+  home:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>`,
+  back:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  hist:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M4 4v4h4" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4.5l3 2" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+};
+const LOGO=`<svg class="logo" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="21" fill="var(--accent)"/><path d="M11 21c3-6 21-6 24 0" stroke="var(--ink)" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="17" cy="26" r="4" fill="var(--ink)"/><circle cx="29" cy="26" r="4" fill="var(--ink)"/><path d="M21 26h4" stroke="var(--ink)" stroke-width="2.5"/></svg>`;
+const HANDOFF=`<svg class="icon" viewBox="0 0 110 110" aria-hidden="true"><rect x="34" y="14" width="42" height="72" rx="9" fill="#11261d"/><rect x="39" y="22" width="32" height="52" rx="3" fill="#f2bf3a"/><circle cx="55" cy="80" r="3" fill="#f2bf3a"/><path d="M18 60c-6 8-6 18 0 26M92 60c6 8 6 18 0 26" stroke="#11261d" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M84 46l12-8-2 14" stroke="#11261d" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/* ---------- Shell: every screen is header + scrolling middle + docked buttons ---------- */
+function view({left='',title='',right='',body='',foot='',center=false,mode=''}){
+  stopTimer();
+  document.documentElement.dataset.screen=mode;
+  if(document.activeElement)document.activeElement.blur();
+  app.innerHTML=`<header class="hd"><div class="slot">${left}</div><h1>${title}</h1><div class="slot">${right}</div></header>
+    <div class="sc${center?' center':''}" id="sc">${body}</div>
+    ${foot?`<footer class="ft">${foot}</footer>`:''}`;
+  const h=$('#home');if(h)h.onclick=()=>phase==='game'?modal('Quitter la partie en cours ?','Quitter',setup):setup();
+}
+const HOME=`<button type="button" class="iconbtn" id="home" aria-label="Accueil">${I.home}</button>`;
+
+/* Centered pop-up for every confirmation */
+function modal(html,yesLabel,onYes){
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="confirm" role="dialog" aria-modal="true"><p>${html}</p>
+    <div class="row"><button class="big ghost" data-a="no">Annuler</button><button class="big danger" data-a="yes">${yesLabel}</button></div></div>`;
+  m.onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(e.target===m||a==='no')m.remove();else if(a==='yes'){m.remove();onYes()}};
+  document.body.appendChild(m);
+}
+
+/* Keep the screen awake during a game */
+let lock=null;
+async function wake(on){try{if(on&&!lock&&navigator.wakeLock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}else if(!on&&lock){await lock.release();lock=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&phase==='game')wake(true)});
+
+/* ---------- Sound: end-of-debate chime, a WAV played through <audio> so iPhone plays it ---------- */
+let CHIME='';
+try{CHIME=(()=>{const sr=22050,notes=[[0,784],[.18,988],[.36,1319]],len=Math.floor(sr*1.1),pcm=new Int16Array(len);
+  notes.forEach(([t,f])=>{const s0=Math.floor(t*sr);for(let i=s0;i<len;i++){const x=(i-s0)/sr,env=Math.min(1,x*80)*Math.exp(-x*5);
+    pcm[i]=Math.max(-32767,Math.min(32767,pcm[i]+env*9000*(Math.sin(2*Math.PI*f*x)+.3*Math.sin(4*Math.PI*f*x))))}});
+  const buf=new ArrayBuffer(44+len*2),v=new DataView(buf),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+len*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,len*2,true);
+  new Int16Array(buf,44).set(pcm);return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}))})()}catch(e){}
+const chime=CHIME?new Audio(CHIME):null;if(chime)chime.preload='auto';
+let primed=false, actx=null;
+function unlockAudio(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  /* iOS only plays sound a tap has started once: start it muted, then stop */
+  if(chime&&!primed){try{chime.muted=true;const p=chime.play();const done=()=>{chime.pause();chime.currentTime=0;chime.muted=false};p&&p.then?p.then(done,()=>{chime.muted=false}):done();primed=true}catch(e){}}
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}
+}
+function webBeep(){
+  try{const c=actx||new (window.AudioContext||window.webkitAudioContext)();if(c.state==='suspended')c.resume();
+    [0,.3,.6].forEach(d=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.value=.25;o.start(c.currentTime+d);o.stop(c.currentTime+d+.18)})}catch(e){}
+}
+function beep(){
+  let ok=false;
+  if(chime){try{chime.muted=false;chime.currentTime=0;const p=chime.play();ok=true;p&&p.catch&&p.catch(webBeep)}catch(e){}}
+  if(!ok)webBeep();
+  try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+}
+
+/* ---------- History, kept on this phone ---------- */
+const HKEY='undercover-history';
+let memHist=null;
+function getHist(){try{const l=JSON.parse(localStorage.getItem(HKEY)||'[]');return l.length||!memHist?l:memHist}catch(e){return memHist||[]}}
+function saveHist(l){memHist=l;try{localStorage.setItem(HKEY,JSON.stringify(l.slice(0,200)))}catch(e){}}
+
+/* ---------- Setup ---------- */
+const LIM={n:[3,50],u:[0,50],w:[0,50],t:[15,600]};
+function setup(){
+  phase='setup';wake(false);
+  const stepper=(k,label,cls)=>`<div class="counter ${cls}"><div class="lbl">${label}</div>
+    <div class="stepper"><button type="button" data-k="${k}" data-d="-1" aria-label="${label} : moins">−</button>
+    <output id="o-${k}"></output>
+    <button type="button" data-k="${k}" data-d="1" aria-label="${label} : plus">+</button></div></div>`;
+  const nh=getHist().length;
+  view({left:LOGO,title:'Undercover',
+    right:`<button type="button" class="iconbtn" id="hist" aria-label="Historique${nh?' ('+nh+' parties)':''}">${I.hist}</button>`,
+    body:`<section class="panel">
+      ${stepper('n','Joueurs','c')}${stepper('u','Undercover','u')}${stepper('w','Mr White','w')}${stepper('t','Débat','t')}
+    </section>
+    <section class="panel"><h2>Prénoms</h2><div class="names" id="names"></div></section>
+    <section class="panel"><h2>Mots</h2>
+      <textarea id="words" spellcheck="false" autocorrect="off" aria-label="Tes paires de mots (facultatif)" placeholder="Chat / Chien&#10;Plage / Piscine">${esc(wordText)}</textarea>
+      <div class="wordbar"><span class="pill" id="count"></span>
+        <span class="chips"><label class="chip">Importer .txt<input id="f" type="file" accept=".txt,text/plain"></label>
+        <button type="button" class="chip" id="reset">Vider</button></span></div>
+    </section>`,
+    foot:`<p class="err" id="err" role="alert"></p><button class="big" id="go">Distribuer les rôles</button>`});
+
+  const drawNames=()=>{
+    $('#names').innerHTML=Array.from({length:cfg.n},(_,i)=>`<input type="text" id="name-${i}" data-i="${i}" value="${esc(names[i]||'')}" placeholder="Joueur ${i+1}" aria-label="Prénom du joueur ${i+1}" autocapitalize="words" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="${i<cfg.n-1?'next':'done'}">`).join('');
+    $$('#names input').forEach(el=>{el.oninput=()=>names[+el.dataset.i]=el.value;
+      el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const nx=$('#name-'+(+el.dataset.i+1));nx?nx.focus():el.blur()}}});
+  };
+  const drawCount=()=>{
+    ['n','u','w'].forEach(k=>$('#o-'+k).textContent=cfg[k]);$('#o-t').textContent=fmt(cfg.t);
+    const bad=cfg.u+cfg.w;
+    $$('.stepper button').forEach(b=>{const k=b.dataset.k,d=+b.dataset.d,role=k==='u'||k==='w';
+      b.disabled=d<0?(cfg[k]<=LIM[k][0]||(role&&bad<=1)):(cfg[k]>=LIM[k][1]||(role&&bad>=cfg.n))});
+  };
+  const countWords=()=>{
+    const v=$('#words').value.trim(), p=parse(v), el=$('#count');
+    el.textContent=!v?`${parse(DEF).length} paires intégrées`:p.length?`${p.length} paire${p.length>1?'s':''} perso`:'Format non reconnu';
+    el.className='pill '+(!v||p.length?'ok':'ko');
+  };
+  drawNames();drawCount();countWords();
+  $$('.stepper button').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.k,step=k==='t'?15:1;cfg[k]=Math.max(LIM[k][0],Math.min(LIM[k][1],cfg[k]+ +b.dataset.d*step));
+    /* Undercover + Mr White never exceed the number of players */
+    while(cfg.u+cfg.w>cfg.n){if(cfg.w>=cfg.u&&cfg.w>0)cfg.w--;else cfg.u--}
+    drawCount();if(k==='n')drawNames();
+  });
+  $('#hist').onclick=showHistory;
+  $('#words').oninput=()=>{wordText=$('#words').value;countWords()};
+  $('#reset').onclick=()=>{$('#words').value=wordText='';countWords()};
+  $('#f').onchange=async e=>{
+    const file=e.target.files[0];if(!file)return;
+    const t=await file.text();
+    if(!parse(t).length){$('#err').textContent=`Aucune paire trouvée dans ${file.name}.`;return}
+    $('#words').value=wordText=t;$('#err').textContent='';countWords();e.target.value='';
+  };
+  $('#go').onclick=()=>{
+    const err=$('#err');
+    if(wordText.trim()&&!parse(wordText).length)return err.textContent='Format non reconnu. Exemple : Chat / Chien';
+    if(cfg.u+cfg.w<1)return err.textContent='Ajoute au moins un Undercover ou un Mr White.';
+    unlockAudio();start();
+  };
+}
+
+/* ---------- Game ---------- */
+function start(){
+  const src=wordText.trim()?wordText:DEF, words=parse(src);
+  if(usedKey!==src){used=[];usedKey=src}
+  let pool=words.map((_,i)=>i).filter(i=>!used.includes(i));
+  if(!pool.length){used=[];pool=words.map((_,i)=>i)}
+  const k=pool[rnd(pool.length)];used.push(k);
+  const sw=rnd(2)===1, pair=words[k];
+  const roles=shuffle([...Array(cfg.u).fill('u'),...Array(cfg.w).fill('w'),...Array(cfg.n-cfg.u-cfg.w).fill('c')]);
+  const players=roles.map((r,i)=>({name:(names[i]||'').trim()||'Joueur '+(i+1),role:r,alive:true}));
+  S={civ:sw?pair[1]:pair[0],und:sw?pair[0]:pair[1],i:0,round:1,shown:false,players,deal:shuffle(players)};
+  phase='game';wake(true);pass();
+}
+const wordOf=p=>p.role==='c'?S.civ:p.role==='u'?S.und:null;
+const alive=()=>S.players.filter(p=>p.alive);
+
+function pass(){
+  const p=S.deal[S.i], last=S.i===S.deal.length-1;
+  if(!S.shown){
+    view({right:HOME,mode:'handoff',center:true,
+      body:`<section class="handoff">${HANDOFF}<p class="lead">Donne le téléphone à</p><div class="who">${esc(p.name)}</div>
+        <p class="step">${S.i+1} sur ${S.deal.length}</p></section>`,
+      foot:`<button class="big" id="b">C'est moi, voir mon mot</button>`});
+    $('#b').onclick=()=>{S.shown=true;pass()};
+  }else{
+    const w=wordOf(p);
+    view({right:HOME,center:true,
+      body:`<div class="card">${`<small>${esc(p.name)}</small><div class="word">${w?esc(w):'Mr White'}</div>`}</div>`,
+      foot:`<button class="big" id="b">${last?'Commencer la manche':'Cacher et passer'}</button>`});
+    $('#b').onclick=()=>{S.shown=false;S.i++;S.i>=S.deal.length?round():pass()};
+  }
+}
+
+function round(){
+  const total=cfg.t*1000; let left=total, running=false, end=0, shown=-1;
+  /* New random speaking order every round; Mr White never opens if someone else can */
+  const order=shuffle(alive());
+  const fi=order.findIndex(p=>p.role!=='w');
+  if(fi>0)order.unshift(order.splice(fi,1)[0]);
+  const C=2*Math.PI*100;
+  view({title:`Manche ${S.round}`,right:HOME,
+    body:`<div class="ringwrap"><svg viewBox="0 0 240 240" aria-hidden="true"><circle class="ring-bg" cx="120" cy="120" r="100"/>
+        <circle class="ring-fg" id="rf" cx="120" cy="120" r="100" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>
+        <div class="ringtime" id="t" role="timer"></div></div>
+      <section class="panel"><h2>Qui est éliminé ?</h2><div>
+        ${[...order,...S.players.filter(p=>!p.alive)].map((p,k)=>{const i=S.players.indexOf(p);return `<div class="pl ${p.alive?'':'dead'}"><span class="n">${p.alive?`<span class="num">${k+1}</span>`:''}${esc(p.name)}</span>${p.alive
+          ?`<button class="kill" data-i="${i}">Éliminer</button>`:`<span class="tag ${p.role}">${ROLE[p.role]}</span>`}</div>`}).join('')}
+      </div></section>`,
+    foot:`<div class="row"><button class="big ghost" id="rs" style="flex:0 0 34%">Remettre</button><button class="big" id="st">Lancer le débat</button></div>`});
+  const rf=$('#rf'), tx=$('#t');
+  /* The ring moves every frame; the digits change once a second */
+  const draw=()=>{
+    rf.style.strokeDashoffset=C*(1-left/total);
+    const s=Math.ceil(left/1000);
+    if(s!==shown){shown=s;tx.textContent=fmt(s);rf.classList.toggle('low',s>0&&s<=10);rf.classList.toggle('out',s===0)}
+  };
+  const tick=()=>{left=Math.max(0,end-Date.now());draw();
+    if(left<=0){stopTimer();running=false;$('#st').textContent='Relancer';beep();return}
+    raf=requestAnimationFrame(tick)};
+  draw();
+  $('#st').onclick=()=>{
+    if(running){running=false;stopTimer();$('#st').textContent='Reprendre';return}
+    unlockAudio();
+    if(left===0){left=total;draw()}
+    running=true;$('#st').textContent='Pause';end=Date.now()+left;
+    /* Clock-based so it stays right if Safari pauses the page; the interval catches the end if frames stop */
+    raf=requestAnimationFrame(tick);
+    tid=setInterval(()=>{if(Date.now()>=end&&running)tick()},250);
+  };
+  $('#rs').onclick=()=>{stopTimer();running=false;left=total;draw();$('#st').textContent='Lancer le débat'};
+  $$('.kill').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i;
+    modal(`Éliminer <b>${esc(S.players[i].name)}</b>`,'Éliminer',()=>eliminate(i));
+  });
+}
+
+function eliminate(i){
+  const p=S.players[i];p.alive=false;
+  const isW=p.role==='w';
+  view({right:HOME,center:true,
+    body:`<div class="card ${p.role}"><small>${esc(p.name)} était</small><div class="word">${ROLE[p.role]}</div></div>
+      ${isW?`<section class="panel"><h2>Mr White, devine le mot des civils</h2><input id="g" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Le mot des civils"></section>`:''}`,
+    foot:`<button class="big" id="b">${isW?'Valider':'Continuer'}</button>`});
+  if(isW)$('#g').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#b').click()}};
+  $('#b').onclick=()=>{
+    if(isW&&norm($('#g').value)&&norm($('#g').value)===norm(S.civ))return victory('w',true);
+    check();
+  };
+}
+
+function check(){
+  const a=alive(), civ=a.filter(p=>p.role==='c').length;
+  const hasU=a.some(p=>p.role==='u'), hasW=a.some(p=>p.role==='w');
+  if(!hasU&&!hasW)return victory('c');
+  if(civ<=a.length-civ)return victory(hasU&&hasW?'uw':hasU?'u':'w');
+  S.round++;round();
+}
+
+/* ---------- Victory ---------- */
+const EMBLEM={
+  c:`<svg class="emblem" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="rgba(255,255,255,.18)"/><circle cx="30" cy="34" r="8" fill="#fff"/><circle cx="54" cy="34" r="8" fill="#fff"/><circle cx="42" cy="30" r="9" fill="#fff"/><path d="M16 62c2-12 12-16 26-16s24 4 26 16z" fill="#fff"/></svg>`,
+  u:`<svg class="emblem" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="rgba(255,255,255,.18)"/><path d="M18 38h48l-6-14H24z" fill="#fff"/><rect x="14" y="36" width="56" height="5" rx="2.5" fill="#fff"/><circle cx="32" cy="52" r="7" fill="none" stroke="#fff" stroke-width="4"/><circle cx="52" cy="52" r="7" fill="none" stroke="#fff" stroke-width="4"/><path d="M39 52h6" stroke="#fff" stroke-width="3"/></svg>`,
+  w:`<svg class="emblem" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="rgba(17,38,29,.1)"/><path d="M42 16c12 0 20 8 20 18 0 9-6 12-11 15-4 2-5 4-5 8h-8c0-8 3-11 8-14 4-2 8-4 8-9 0-5-5-9-12-9s-11 4-12 10l-8-2c2-10 9-17 20-17z" fill="#11261d"/><circle cx="42" cy="66" r="5" fill="#11261d"/></svg>`
+};
+const WIN={c:'Les civils',u:'Undercover',w:'Mr White',uw:'Undercover et Mr White'};
+function victory(kind,guessed){
+  phase='end';wake(false);
+  const winRoles=kind==='uw'?['u','w']:[kind];
+  const sorted=[...S.players].sort((a,b)=>(winRoles.includes(b.role))-(winRoles.includes(a.role)));
+  saveHist([{d:Date.now(),kind,guessed:!!guessed,civ:S.civ,und:S.und,rounds:S.round,players:sorted.map(p=>({n:p.name,r:p.role,a:p.alive}))},...getHist()]);
+  view({right:HOME,
+    body:`<section class="victory ${kind}"><canvas id="cv"></canvas>
+        <div class="emblems">${kind==='uw'?EMBLEM.u+EMBLEM.w:EMBLEM[kind]}</div>
+        <div class="kicker">Victoire</div><div class="title">${WIN[kind]}</div>${guessed?'<p class="sub">A deviné le mot des civils</p>':''}
+      </section>
+      <section class="panel"><div class="words"><div><span>Civils</span><b>${esc(S.civ)}</b></div><div><span>Undercover</span><b>${esc(S.und)}</b></div></div></section>
+      <section class="panel"><h2>Les rôles</h2><div>
+        ${sorted.map(p=>`<div class="pl ${p.alive?'':'dead'}"><span class="n ${winRoles.includes(p.role)?'winner':''}">${esc(p.name)}</span><span class="tag ${p.role}">${ROLE[p.role]}</span></div>`).join('')}
+      </div></section>`,
+    foot:`<button class="big" id="again">Rejouer</button>`});
+  $('#again').onclick=()=>{unlockAudio();start()};
+  confetti($('#cv'),kind);
+}
+function confetti(cv,kind){
+  try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
+  const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;
+  const x=cv.getContext&&cv.getContext('2d');if(!x)return;x.scale(dpr,dpr);
+  const cols=kind==='w'?['#11261d','#f2bf3a','#e4473d','#3d8ef0']:['#ffffff','#11261d','#f2bf3a'];
+  const P=Array.from({length:90},()=>({x:r.width/2,y:r.height*.35,vx:(Math.random()-.5)*9,vy:-Math.random()*9-3,s:4+Math.random()*5,a:Math.random()*6,c:cols[Math.random()*cols.length|0]}));
+  let t=0;(function f(){x.clearRect(0,0,r.width,r.height);
+    P.forEach(p=>{p.vy+=.25;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=.15;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.globalAlpha=Math.max(0,1-t/150);x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
+    if(++t<150&&cv.isConnected)requestAnimationFrame(f);else x.clearRect(0,0,r.width,r.height)})();
+}
+
+/* ---------- History screen ---------- */
+function showHistory(){
+  phase='history';
+  const list=getHist(), cnt=k=>list.filter(g=>g.kind===k||(g.kind==='uw'&&(k==='u'||k==='w'))).length;
+  const dfmt=t=>{try{return new Date(t).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
+  view({left:`<button type="button" class="iconbtn" id="back" aria-label="Retour">${I.back}</button>`,title:'Historique',
+    body:list.length?`<div class="stats">
+        <div class="stat c"><b>${cnt('c')}</b>Civils</div><div class="stat u"><b>${cnt('u')}</b>Undercover</div><div class="stat w"><b>${cnt('w')}</b>Mr White</div>
+      </div>
+      <div class="hist">${list.map(g=>`<details><summary>
+        <div class="top"><span class="meta">${esc(dfmt(g.d))}</span><span class="tag ${g.kind==='uw'?'u':g.kind}">${WIN[g.kind]||''}</span></div>
+        <div class="pair">${esc(g.civ)} / ${esc(g.und)}</div>
+        <div class="meta">${g.players.length} joueurs, ${g.rounds} manche${g.rounds>1?'s':''}${g.guessed?', Mr White a deviné':''}</div>
+      </summary><div class="body">${g.players.map(p=>`<div class="pl ${p.a?'':'dead'}"><span class="n">${esc(p.n)}</span><span class="tag ${p.r}">${ROLE[p.r]}</span></div>`).join('')}</div></details>`).join('')}</div>`
+      :`<p class="empty">Aucune partie terminée pour l'instant.</p>`,
+    foot:list.length?`<button class="big ghost" id="clr">Effacer l'historique</button>`:''});
+  $('#back').onclick=setup;
+  if($('#clr'))$('#clr').onclick=()=>modal('Effacer tout l\'historique ?','Effacer',()=>{saveHist([]);showHistory()});
+}
+
+setup();
+/* Offline play once installed */
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+
+</body>
+</html>
