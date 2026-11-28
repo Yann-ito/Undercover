@@ -180,13 +180,19 @@ textarea{min-height:120px;resize:vertical;line-height:1.5}
 /* Short screens (iPhone SE, landscape): tighten so the bottom buttons never push content off */
 @media (max-height:640px){.hd{height:58px}.big{min-height:56px;font-size:1.1rem}.card{padding:36px 16px}.handoff .icon{width:84px;height:84px}}
 
-/* Installed app (home screen): the page itself carries the background so it reaches every edge,
-   header sits clear of the iOS status-bar blur, bottom buttons rest just above the home bar */
-html{background-color:var(--bg);background-image:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.08),transparent 65%);min-height:100%}
-html[data-screen="handoff"]{background-color:var(--accent);background-image:repeating-linear-gradient(135deg,rgba(17,38,29,.06) 0 22px,transparent 22px 44px)}
-html body,html[data-screen="handoff"] body{background:transparent}
-#app{top:calc(env(safe-area-inset-top,0px) + 8px)}
-.ft{padding-bottom:14px}
+/* Installed app (home screen).
+   iOS gives a home-screen app with a see-through status bar a page that stops short of the real screen bottom
+   (by the status-bar height). --gap measures that missing strip so the background and the bottom buttons
+   are placed against the real screen edge. */
+html,body{background:transparent!important}
+html{background-color:var(--bg)!important}
+html[data-screen="handoff"]{background-color:var(--accent)!important}
+body::before{content:"";position:fixed;z-index:-1;left:0;right:0;top:0;bottom:calc(-1 * var(--gap,0px) - 2px);pointer-events:none;
+  background-color:var(--bg);background-image:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.08),transparent 65%)}
+html[data-screen="handoff"] body::before{background-color:var(--accent);background-image:repeating-linear-gradient(135deg,rgba(17,38,29,.06) 0 22px,transparent 22px 44px)}
+#app{top:calc(env(safe-area-inset-top,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) - var(--gap,0px))}
+.ft{padding-bottom:24px}
+.ft::before{display:none}
 .iconbtn{box-shadow:none}
 .iconbtn:active{transform:scale(.92);box-shadow:none}
 </style>
@@ -500,6 +506,15 @@ function showHistory(){
   if($('#clr'))$('#clr').onclick=()=>modal('Effacer tout l\'historique ?','Effacer',()=>{saveHist([]);showHistory()});
 }
 
+/* Measure the strip iOS leaves below the page in a home-screen app (0 everywhere else) */
+function fitScreen(){
+  let g=0;
+  try{const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+    const portrait=innerHeight>innerWidth, sh=portrait?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width);
+    if(standalone)g=Math.max(0,Math.min(120,sh-innerHeight))}catch(e){}
+  document.documentElement.style.setProperty('--gap',g+'px');
+}
+fitScreen();addEventListener('resize',fitScreen);addEventListener('orientationchange',()=>setTimeout(fitScreen,300));
 setup();
 /* Offline play once installed */
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
