@@ -46,7 +46,9 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .hd .slot{width:52px;height:52px;display:grid;place-items:center}
 .sc{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   display:flex;flex-direction:column;gap:12px;padding-block:4px 0;margin-inline:-4px;padding-inline:4px}
-.sc.center{justify-content:center}
+.mid{flex:1 0 auto;display:flex;flex-direction:column;gap:12px}
+.mid>*{flex:none}
+.mid.center{justify-content:center}
 /* Spacer under the content so the last item can scroll fully above the floating buttons (Safari ignores bottom padding here) */
 .sc::after{content:"";flex:none;height:calc(var(--ft,100px) + 28px)}
 .sc>*{flex:none}
@@ -195,10 +197,14 @@ html[data-screen="handoff"]{background-color:var(--accent)!important}
 body::before{content:"";position:fixed;z-index:-1;left:0;right:0;top:0;height:calc(var(--H,100vh) + 4px);pointer-events:none;
   background-color:var(--bg);background-image:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.08),transparent 65%)}
 html[data-screen="handoff"] body::before{background-color:var(--accent);background-image:repeating-linear-gradient(135deg,rgba(17,38,29,.06) 0 22px,transparent 22px 44px)}
-#app{top:0;bottom:auto;height:var(--H,100vh);padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
+#app{top:0;bottom:auto;height:var(--H,100vh)}
+.sc{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
 .ft{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}
 .iconbtn{box-shadow:none}
 .iconbtn:active{transform:scale(.92);box-shadow:none}
+
+/* Top-right button (history, home) stays pinned on screen while the title scrolls away */
+.hd .slot:last-child .iconbtn{position:fixed;z-index:20;top:calc(env(safe-area-inset-top,0px) + 16px);right:max(14px,env(safe-area-inset-right,0px),calc(50% - 266px))}
 </style>
 
 </head>
@@ -238,8 +244,9 @@ function view({left='',title='',right='',body='',foot='',center=false,mode=''}){
   stopTimer();
   document.documentElement.dataset.screen=mode;
   if(document.activeElement)document.activeElement.blur();
-  app.innerHTML=`<header class="hd"><div class="slot">${left}</div><h1>${title}</h1><div class="slot">${right}</div></header>
-    <div class="sc${center?' center':''}" id="sc">${body}</div>
+  /* The title row scrolls with the content: nothing is pinned at the top */
+  app.innerHTML=`<div class="sc" id="sc"><header class="hd"><div class="slot">${left}</div><h1>${title}</h1><div class="slot">${right}</div></header>
+    <div class="mid${center?' center':''}">${body}</div></div>
     ${foot?`<footer class="ft">${foot}</footer>`:''}`;
   const f=$('.ft'),fit=()=>app.style.setProperty('--ft',(f&&f.isConnected?f.offsetHeight:0)+'px');fit();
   try{document.fonts&&document.fonts.ready.then(fit)}catch(e){}
